@@ -1,20 +1,39 @@
-import { useState, useEffect } from "react";
-import { fetchNotifications } from "../apis/notifications";
+import { useEffect, useState } from 'react';
+import { getNotifications } from '../api/notifications';
 
-export function useNotifications() {
+export const useNotifications = (type = null, limit = null, page = 1) => {
   const [notifications, setNotifications] = useState([]);
-  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const load = async () => {
-      const data = await fetchNotifications();
-      setNotifications(data.notifications ?? []);
+    const fetchData = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const params = {};
+        if (type) params.notification_type = type;   // Event / Result / Placement
+        if (limit) params.limit = limit;
+        params.page = page;
+
+        const data = await getNotifications(params);
+
+        // Debug log to confirm data flow
+        console.log(`Fetched ${type} notifications:`, data);
+
+        setNotifications(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error('Error fetching notifications:', err);
+        setError(err);
+        setNotifications([]);
+      } finally {
+        setLoading(false);
+      }
     };
 
-    load();
-  }, [notifications]);
+    fetchData();
+  }, [type, limit, page]);
 
-  const totalPages = 0;
-
-  return { notifications, total, totalPages, loading: false, error: true };
-}
+  return { notifications, loading, error };
+};
